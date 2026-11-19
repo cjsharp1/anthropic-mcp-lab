@@ -1,0 +1,1535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the MCP Lab works</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* The shared "how it works" stylesheet. All three labs' how-it-works
+     pages carry this block verbatim; only the two accent tokens differ,
+     matching each project's overview page. The design source of truth is
+     anthropic-mcp-lab. Tokens and base styles come from ../index.html;
+     page components (code blocks, figures, contents, diagram, steps,
+     glossary) follow, then a few components only some pages use. */
+  :root {
+    --bg: #fbfaf8;
+    --surface: #ffffff;
+    --surface-sunk: #f4f2ee;
+    --fg: #1a1815;
+    --fg-dim: #6a635a;
+    --fg-faint: #938b80;
+    --rule: #e0dbd2;
+    --rule-strong: #c8c1b6;
+    --accent: #2f5d78;
+    --accent-soft: #e2ecf2;
+    --good: #4a6b48;
+    --warn: #8a6410;
+
+    --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+    --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16150f;
+      --surface: #1e1c17;
+      --surface-sunk: #26231d;
+      --fg: #ece8e0;
+      --fg-dim: #9d958a;
+      --fg-faint: #7a7368;
+      --rule: #35312a;
+      --rule-strong: #4a453c;
+      --accent: #7fb3d1;
+      --accent-soft: #1b2831;
+      --good: #8fb58c;
+      --warn: #d9b45f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16150f;
+    --surface: #1e1c17;
+    --surface-sunk: #26231d;
+    --fg: #ece8e0;
+    --fg-dim: #9d958a;
+    --fg-faint: #7a7368;
+    --rule: #35312a;
+    --rule-strong: #4a453c;
+    --accent: #7fb3d1;
+    --accent-soft: #1b2831;
+    --good: #8fb58c;
+    --warn: #d9b45f;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.65;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 6rem;
+  }
+
+  header.top {
+    padding-block: 2rem 2rem;
+    border-bottom: 2px solid var(--fg);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 1rem;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.4rem, 7vw, 3.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .standfirst {
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 2.6vw, 1.3rem);
+    line-height: 1.5;
+    color: var(--fg-dim);
+    margin: 1rem 0 0;
+    max-width: 44ch;
+  }
+
+  section { padding-block: 2.75rem 0; }
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    margin: 0 0 0.25rem;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .sec-note {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin: 0 0 1.4rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    margin: 2rem 0 0.75rem;
+  }
+  p { margin: 0 0 1rem; max-width: 64ch; }
+  p:last-child { margin-bottom: 0; }
+
+  a { color: var(--accent); }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--surface-sunk);
+    padding: 0.1em 0.35em;
+    border-radius: 2px;
+    overflow-wrap: anywhere;
+  }
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+
+  .t-scroll { overflow-x: auto; margin: 0 0 1rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.9rem;
+  }
+  th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 0.5rem 0.9rem 0.5rem 0;
+    white-space: nowrap;
+  }
+  td {
+    border-bottom: 1px solid var(--rule);
+    padding: 0.65rem 0.9rem 0.65rem 0;
+    vertical-align: top;
+  }
+  th:last-child, td:last-child { padding-right: 0; }
+  td.mono, .num {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  td.name { font-weight: 600; white-space: nowrap; }
+  caption {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    padding-bottom: 0.5rem;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .note {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    font-size: 0.92rem;
+  }
+  .note p { max-width: none; }
+  .note .note-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+  .note.caution { border-left-color: var(--warn); }
+  .note.caution .note-label { color: var(--warn); }
+
+  ul.plain, ol.plain {
+    margin: 0 0 1rem;
+    padding-left: 1.1rem;
+    max-width: 64ch;
+  }
+  ul.plain li, ol.plain li { margin-bottom: 0.5rem; }
+  ul.plain li::marker, ol.plain li::marker { color: var(--fg-faint); }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--fg-faint);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+  }
+
+  /* ---- Page components ---- */
+
+  .back {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    padding-top: 1.5rem;
+    text-decoration: none;
+  }
+  .back:hover { text-decoration: underline; }
+
+  nav.toc {
+    margin: 2rem 0 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  nav.toc .toc-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  nav.toc ol {
+    margin: 0;
+    padding-left: 1.4rem;
+    columns: 2 18rem;
+    column-gap: 2rem;
+    font-size: 0.92rem;
+  }
+  nav.toc li { margin-bottom: 0.25rem; break-inside: avoid; }
+  nav.toc li::marker { color: var(--fg-faint); font-family: var(--font-mono); font-size: 0.8em; }
+  nav.toc .toc-part {
+    list-style: none;
+    counter-increment: list-item 0;
+    margin-left: -1.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 0.4rem;
+  }
+
+  pre {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
+    margin: 0;
+    overflow-x: auto;
+    max-width: 100%;
+    tab-size: 2;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    border-radius: 0;
+    overflow-wrap: normal;
+  }
+  pre .c { color: var(--fg-faint); }
+
+  figure {
+    margin: 1.5rem 0;
+    min-width: 0;
+  }
+  figure > pre + pre { margin-top: 0.5rem; }
+  figcaption {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+    color: var(--fg-faint);
+    margin-top: 0.45rem;
+    line-height: 1.5;
+  }
+  figcaption .path { color: var(--accent); }
+  figure.shot img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+  }
+  figure.shot.narrow img { max-width: min(100%, 26rem); }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .pair > figure { margin: 0; }
+
+  .diagram-scroll { overflow-x: auto; }
+  .diagram { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram .box { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.2; }
+  .diagram .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+  .diagram .zone { fill: none; stroke: var(--rule-strong); stroke-dasharray: 4 4; }
+  .diagram text { fill: var(--fg); font-family: var(--font-body); font-size: 13px; }
+  .diagram .t-title { font-weight: 600; font-size: 13.5px; }
+  .diagram .t-mono { font-family: var(--font-mono); font-size: 11.5px; fill: var(--fg-dim); }
+  .diagram .t-zone { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; fill: var(--fg-faint); }
+  .diagram .t-label { font-family: var(--font-mono); font-size: 11px; fill: var(--accent); }
+  .diagram .line { stroke: var(--fg-dim); stroke-width: 1.4; fill: none; }
+  .diagram .line-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+  .diagram .line-dash { stroke: var(--fg-faint); stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+  .diagram .head { fill: var(--fg-dim); }
+  .diagram .head-accent { fill: var(--accent); }
+
+  ol.steps {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    counter-reset: st;
+    border-top: 1px solid var(--rule);
+  }
+  ol.steps > li {
+    counter-increment: st;
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    gap: 0 0.8rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  ol.steps > li::before {
+    content: counter(st, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+    padding-top: 0.2rem;
+  }
+  ol.steps > li > div { min-width: 0; }
+  ol.steps p { margin-bottom: 0.5rem; }
+
+  dl.glossary { margin: 0; border-top: 1px solid var(--rule); }
+  dl.glossary > div {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: 0 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  dl.glossary dt { font-weight: 600; font-size: 0.92rem; }
+  dl.glossary dd { margin: 0; font-size: 0.92rem; color: var(--fg); min-width: 0; }
+
+  .sixty {
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    line-height: 1.6;
+  }
+  .sixty p { max-width: none; }
+
+  /* ---- Components only some pages use ---- */
+  /* A figure number at the start of a caption ("Figure 2"). */
+  figcaption b {
+    font-weight: 500;
+    color: var(--fg-dim);
+    margin-right: 0.4rem;
+  }
+  /* A screenshot that links to its full-size image. */
+  figure.shot a { display: inline-block; max-width: 100%; }
+  /* Diagram boxes for optional or out-of-band parts, and a fence round a group. */
+  .diagram .box-ext { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .diagram .fence { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 4; }
+  /* A file reference under a step's text. */
+  ol.steps .where {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--fg-faint);
+  }
+  /* Tables whose mono column holds long values: let it wrap rather than
+     push the description off the side of a phone screen. */
+  table.wrap-mono td.mono { white-space: normal; overflow-wrap: anywhere; width: 38%; }
+  table.wrap-roles td.mono { white-space: normal; }
+  /* Questions and answers, one per disclosure row. */
+  .qa { border-top: 1px solid var(--rule); }
+  .qa details { border-bottom: 1px solid var(--rule); padding: 0.6rem 0; }
+  .qa summary { cursor: pointer; font-weight: 500; }
+  .qa details p { margin-top: 0.5rem; }
+  @media (max-width: 640px) {
+    .pair { grid-template-columns: 1fr; }
+    dl.glossary > div { grid-template-columns: 1fr; }
+    dl.glossary dt { margin-bottom: 0.15rem; }
+    pre { font-size: 0.74rem; padding: 0.75rem; }
+    /* A table marked .stack becomes one block per row, so the last column
+       gets the full width instead of a sliver beside narrow columns. */
+    table.stack thead { display: none; }
+    table.stack tr {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.15rem 0.75rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    table.stack td { border: 0; padding: 0; }
+    table.stack td.name { grid-column: 1 / -1; }
+    table.stack td:last-child { grid-column: 1 / -1; margin-top: 0.2rem; }
+    table.stack tbody tr:last-child { border-bottom: 0; }
+    table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--fg-faint); }
+  }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">&larr; Back to overview</a>
+
+  <header class="top">
+    <p class="eyebrow">Anthropic MCP Lab · how it works</p>
+    <h1>How the MCP Lab works</h1>
+    <p class="standfirst">A walk through the server, the transports, the wire format and the inspector, written so you can explain each part out loud, with real code and real messages from the running app.</p>
+  </header>
+
+  <nav class="toc" aria-label="Contents">
+    <span class="toc-label">Contents</span>
+    <ol>
+      <li class="toc-part">The overview</li>
+      <li><a href="#sixty">The 60-second version</a></li>
+      <li><a href="#mcp">What MCP is</a></li>
+      <li><a href="#app">What the app is and what you see</a></li>
+      <li><a href="#picture">The big picture</a></li>
+      <li><a href="#life">The life of one exchange</a></li>
+      <li class="toc-part">Going deeper</li>
+      <li><a href="#server">The server: one factory, three registries</a></li>
+      <li><a href="#tools">Tools in detail</a></li>
+      <li><a href="#resources-prompts">Resources and prompts</a></li>
+      <li><a href="#transports">Transports: stdio and Streamable HTTP</a></li>
+      <li><a href="#observer">The envelope tap and the observer</a></li>
+      <li><a href="#ui">The browser inspector</a></li>
+      <li><a href="#scripts">The scripts</a></li>
+      <li><a href="#chatlab">Pairing with the chat lab</a></li>
+      <li><a href="#decisions">Design decisions at a glance</a></li>
+      <li><a href="#glossary">Key terms</a></li>
+    </ol>
+  </nav>
+
+  <!-- =============================================================== -->
+  <section id="sixty">
+    <h2>The 60-second version</h2>
+    <p class="sec-note">If you only read one section</p>
+
+    <div class="sixty">
+      <p>The Model Context Protocol is a standard way for an AI application to plug into outside capabilities. A <strong>server</strong> offers <em>tools</em> (functions to call), <em>resources</em> (documents to read) and <em>prompts</em> (templates to fill in). A <strong>client</strong> discovers what is offered and calls it, using JSON-RPC messages over either a child process's stdin/stdout or HTTP.</p>
+      <p>This app is a small, teaching-sized MCP server (four tools, three resources, two prompts) with a live <strong>inspector</strong> in the browser beside it. Every JSON-RPC message that comes in over HTTP, every handler that runs, and every reply that goes back shows up as a row you can expand, so you see the real envelope rather than a summary of it.</p>
+      <p>Under the hood: an Express server mounts the MCP SDK's HTTP handler at <code>/mcp</code>, taps the request and response streams without consuming them, and pushes what it sees to the browser over Server-Sent Events. The same server can also run over stdio for desktop clients. It never talks to a model and holds no API key; the model is always on the far side of the client. Its companion, the chat lab, is one such client.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="mcp">
+    <h2>What MCP is</h2>
+    <p class="sec-note">The protocol, briefly</p>
+
+    <p>MCP separates <em>who has the model</em> from <em>who has the capability</em>. An application such as Claude Desktop or the sibling chat lab holds the conversation with the model. When it wants the model to be able to roll dice, read a document or query a system, it does not hard-code that ability. It connects to an MCP server that offers it.</p>
+
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>Primitive</th><th>What it is</th><th>Who usually chooses it</th><th>JSON-RPC methods</th></tr></thead>
+        <tbody>
+          <tr><td class="name">Tool</td><td>A function. Calling it may change something.</td><td>The model, which picks the tool and the arguments</td><td><code>tools/list</code>, <code>tools/call</code></td></tr>
+          <tr><td class="name">Resource</td><td>A document at a URI. Reading it changes nothing.</td><td>The client, often by showing a person a list</td><td><code>resources/list</code>, <code>resources/templates/list</code>, <code>resources/read</code></td></tr>
+          <tr><td class="name">Prompt</td><td>A parameterised template that returns messages.</td><td>A person, e.g. as a slash command</td><td><code>prompts/list</code>, <code>prompts/get</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>The messages are <strong>JSON-RPC 2.0</strong>. A request has a <code>method</code> and an <code>id</code>; the response carries the same <code>id</code> back, which is how several calls can be in flight at once. A message with no <code>id</code> is a <strong>notification</strong> and gets no reply. Progress updates are notifications, which is why they can arrive in the middle of a call.</p>
+
+    <p>Those messages travel over a <strong>transport</strong>. With <strong>stdio</strong>, the client launches the server as a child process and talks over its standard input and output. With <strong>Streamable HTTP</strong>, the server listens on a port and clients POST to it. The lab's own notes, served as a resource, put the key point this way: <em>"The protocol is identical across both. The same <code>tools/call</code>, the same envelope, the same result."</em></p>
+
+    <div class="note">
+      <span class="note-label">Where the model is</span>
+      <p>Not in the MCP server. <code>server/data/protocol-notes.md</code> draws it as <code>model &lt;-&gt; client (holds the key) &lt;-&gt; MCP server (holds none)</code>. "Where does the API key live?" is the fastest way to work out which component is which.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="app">
+    <h2>What the app is and what you see</h2>
+    <p class="sec-note">One process, two audiences</p>
+
+    <p>Run <code>npm run dev</code> and one Node process starts on port <strong>3100</strong> (the default in <code>server/index.ts</code>, chosen so it can run beside the chat lab on 3000). The terminal prints:</p>
+
+    <figure>
+<pre><code>anthropic-mcp-lab 1.0.0
+  inspector    http://localhost:3100
+  MCP endpoint http://localhost:3100/mcp
+
+  4 tools, 3 resources, 2 prompts. No API key — this server never calls Anthropic.</code></pre>
+      <figcaption>Captured from <span class="path">npm run dev</span></figcaption>
+    </figure>
+
+    <p>That process has <strong>two kinds of client</strong>, and the header of <code>index.ts</code> is explicit that they are different things. MCP clients (a script, the chat lab, Claude Desktop) connect to <code>/mcp</code> and speak JSON-RPC: they are the <em>subject</em>. Browsers connect to <code>/api/stream</code> and watch: they are the <em>audience</em>. The page at <code>http://localhost:3100</code> does not call any tools itself; it only observes. To make something happen you drive the server from a client, most simply with <code>npm run try-http</code> in a second terminal.</p>
+
+    <figure class="shot">
+      <img src="img/inspector-main.png" width="1400" height="900" alt="The MCP Lab inspector: a traffic log on the left with filter checkboxes and grouped rows for server/discover and tools/list, and on the right a panel listing the server's tools with descriptions.">
+      <figcaption>The inspector after <span class="path">npm run try-http</span>. Left: the traffic log, with level and transport filters. Right: what the server exposes.</figcaption>
+    </figure>
+
+    <p>What you see, left to right:</p>
+    <ul class="plain">
+      <li><strong>Header.</strong> "MCP Lab", a connection indicator that reads <code>live</code> while the event stream is open (and <code>reconnecting…</code> if you restart the server), and the endpoint <code>POST /mcp</code>.</li>
+      <li><strong>Traffic log.</strong> One row per event, newest at the bottom, with a count badge and a Clear button. Each row has an arrow for direction (<code>→</code> in, <code>←</code> out, <code>⤷</code> handler called, <code>⤶</code> handler returned), a label, a level word (<code>MCP</code>, <code>HANDLER</code>, <code>INFO</code>, <code>WARN</code>, <code>ERROR</code>), a transport badge, the JSON-RPC method and id, a timestamp, an elapsed time where something ran, and a collapsible <em>detail</em> tree holding the full data.</li>
+      <li><strong>Filters.</strong> Checkboxes for each level and each transport (<code>http</code>, <code>stdio</code>, <code>internal</code>). They hide rows in the browser only; the server keeps sending everything.</li>
+      <li><strong>Surface panel.</strong> Every tool, resource and prompt the server registered, with its description and, for tools and prompts, a folded <em>input schema</em>.</li>
+    </ul>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="picture">
+    <h2>The big picture</h2>
+    <p class="sec-note">Two entry points, one server, one observer</p>
+
+    <figure>
+      <div class="diagram-scroll">
+      <svg class="diagram" viewBox="0 0 820 470" role="img" aria-labelledby="dg-title dg-desc">
+        <title id="dg-title">Architecture of the MCP Lab</title>
+        <desc id="dg-desc">MCP clients over HTTP POST to /mcp on the Express server in index.ts. The route taps the envelope, then hands the request to createMcpHandler, which builds a fresh McpServer per request from the three registries. Handler hooks and the envelope tap feed the Observer, which pushes events over Server-Sent Events at /api/stream to the browser inspector. Separately, a stdio client spawns stdio.ts, which serves the same createServer with no observer.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-accent" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- Clients column -->
+        <text class="t-zone" x="20" y="24">MCP CLIENTS</text>
+        <rect class="box" x="20" y="36" width="150" height="78" rx="4"/>
+        <text class="t-title" x="34" y="60">HTTP clients</text>
+        <text class="t-mono" x="34" y="80">npm run try-http</text>
+        <text class="t-mono" x="34" y="98">chat lab (:3000)</text>
+
+        <rect class="box" x="20" y="330" width="150" height="78" rx="4"/>
+        <text class="t-title" x="34" y="354">stdio clients</text>
+        <text class="t-mono" x="34" y="374">npm run try-stdio</text>
+        <text class="t-mono" x="34" y="392">Claude Desktop</text>
+
+        <!-- Express process zone -->
+        <rect class="zone" x="240" y="14" width="400" height="290" rx="6"/>
+        <text class="t-zone" x="254" y="32">NODE PROCESS · npm run dev · :3100</text>
+
+        <rect class="box" x="256" y="44" width="170" height="70" rx="4"/>
+        <text class="t-title" x="270" y="66">index.ts (Express)</text>
+        <text class="t-mono" x="270" y="85">app.all("/mcp")</text>
+        <text class="t-mono" x="270" y="102">host/origin guards</text>
+
+        <rect class="box" x="452" y="44" width="172" height="70" rx="4"/>
+        <text class="t-title" x="466" y="66">envelope.ts</text>
+        <text class="t-mono" x="466" y="85">tap req "data"</text>
+        <text class="t-mono" x="466" y="102">wrap res.write/end</text>
+
+        <rect class="box-accent" x="256" y="150" width="170" height="70" rx="4"/>
+        <text class="t-title" x="270" y="172">createMcpHandler</text>
+        <text class="t-mono" x="270" y="191">toNodeHandler</text>
+        <text class="t-mono" x="270" y="208">factory per request</text>
+
+        <rect class="box-accent" x="256" y="236" width="170" height="56" rx="4"/>
+        <text class="t-title" x="270" y="258">mcp-server.ts</text>
+        <text class="t-mono" x="270" y="277">buildServer(hooks)</text>
+
+        <rect class="box" x="452" y="150" width="172" height="70" rx="4"/>
+        <text class="t-title" x="466" y="172">observer.ts</text>
+        <text class="t-mono" x="466" y="191">logger · replay 100</text>
+        <text class="t-mono" x="466" y="208">subscribers (SSE)</text>
+
+        <rect class="box" x="452" y="236" width="172" height="56" rx="4"/>
+        <text class="t-title" x="466" y="258">registries</text>
+        <text class="t-mono" x="466" y="277">TOOLS · RESOURCES · PROMPTS</text>
+
+        <!-- Browser -->
+        <rect class="box" x="676" y="150" width="128" height="70" rx="4"/>
+        <text class="t-title" x="690" y="172">Browser</text>
+        <text class="t-mono" x="690" y="191">inspector</text>
+        <text class="t-mono" x="690" y="208">EventSource</text>
+
+        <!-- stdio process -->
+        <rect class="zone" x="240" y="322" width="400" height="96" rx="6"/>
+        <text class="t-zone" x="254" y="340">CHILD PROCESS · spawned by the client</text>
+        <rect class="box-accent" x="256" y="350" width="186" height="56" rx="4"/>
+        <text class="t-title" x="270" y="372">stdio.ts</text>
+        <text class="t-mono" x="270" y="391">serveStdio(createServer)</text>
+        <text class="t-mono" x="458" y="372">same server, no observer:</text>
+        <text class="t-mono" x="458" y="391">invisible to the inspector</text>
+
+        <!-- arrows -->
+        <path class="line-accent" d="M170,75 L254,75" marker-end="url(#aha)"/>
+        <text class="t-label" x="211" y="67" text-anchor="middle">POST /mcp</text>
+        <path class="line" d="M426,79 L450,79" marker-end="url(#ah)"/>
+        <path class="line-accent" d="M340,114 L340,148" marker-end="url(#aha)"/>
+        <path class="line-accent" d="M340,220 L340,234" marker-end="url(#aha)"/>
+        <path class="line" d="M426,264 L450,264" marker-start="url(#ah)"/>
+        <path class="line" d="M538,114 L538,148" marker-end="url(#ah)"/>
+        <path class="line-dash" d="M426,252 C440,252 440,206 450,206" marker-end="url(#ah)"/>
+        <text class="t-label" x="430" y="236">hooks</text>
+        <path class="line" d="M624,185 L674,185" marker-end="url(#ah)"/>
+        <text class="t-label" x="628" y="178">SSE</text>
+        <text class="t-mono" x="630" y="240">/api/stream</text>
+        <path class="line-accent" d="M170,378 L254,378" marker-end="url(#aha)"/>
+        <text class="t-label" x="211" y="370" text-anchor="middle" style="font-size:10px">stdin/stdout</text>
+        <path class="line-dash" d="M341,350 L341,296" marker-end="url(#ah)"/>
+        <text class="t-label" x="348" y="313">createServer()</text>
+        <text class="t-mono" x="20" y="455">Solid accent arrows: protocol traffic. Grey arrows: observation. Dashed: code reuse / hooks.</text>
+      </svg>
+      </div>
+      <figcaption>Drawn from <span class="path">server/index.ts</span>, <span class="path">server/stdio.ts</span>, <span class="path">server/mcp-server.ts</span> and <span class="path">server/observer.ts</span>.</figcaption>
+    </figure>
+
+    <p>The parts, in one sentence each:</p>
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>Part</th><th>Job</th></tr></thead>
+        <tbody>
+          <tr><td class="name">server/index.ts</td><td>The HTTP entry point. Mounts the MCP endpoint at <code>/mcp</code>, serves <code>public/</code>, and feeds the inspector through <code>/api/stream</code> and <code>/api/surface</code>.</td></tr>
+          <tr><td class="name">server/stdio.ts</td><td>The stdio entry point. Serves the same server down a pipe with nothing around it.</td></tr>
+          <tr><td class="name">server/mcp-server.ts</td><td>Builds a fresh <code>McpServer</code> and registers every tool, resource and prompt on it. The only file that touches the SDK's registration API.</td></tr>
+          <tr><td class="name">server/{tools,resources,prompts}/</td><td>Each primitive in three levels: <code>types.ts</code>, <code>definitions/</code>, <code>registry.ts</code>.</td></tr>
+          <tr><td class="name">server/envelope.ts</td><td>Copies JSON-RPC frames off the HTTP request and response streams as they pass.</td></tr>
+          <tr><td class="name">server/observer.ts, logger.ts</td><td>Turn hooks and taps into events, remember the last 100, and broadcast them to every open inspector.</td></tr>
+          <tr><td class="name">shared/types.ts</td><td>The wire contract for the inspector stream, imported by both halves so they cannot disagree.</td></tr>
+          <tr><td class="name">public/</td><td>The inspector: vanilla TypeScript compiled in place to ES modules. No framework, no bundler.</td></tr>
+          <tr><td class="name">scripts/</td><td>Clients that drive the server (<code>try-http</code>, <code>try-stdio</code>, sharing <code>session.ts</code>) plus housekeeping (<code>check-env</code>, <code>audit-comments</code>, <code>copy-data</code>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="life">
+    <h2>The life of one exchange</h2>
+    <p class="sec-note">Handshake → list → call, with the real messages</p>
+
+    <p>Here is what happened when <code>npm run try-http</code> ran against the dev server. Every JSON block below was captured from the inspector's own event stream, not written by hand.</p>
+
+    <ol class="steps">
+      <li><div>
+        <p><strong>The client constructs itself and a transport.</strong> <code>new Client({ name: "try-http", version: "1.0.0" }, { versionNegotiation: { mode: "auto" } })</code>, then <code>new StreamableHTTPClientTransport(new URL("http://localhost:3100/mcp"))</code>, then <code>client.connect(transport)</code>.</p>
+      </div></li>
+      <li><div>
+        <p><strong>The handshake.</strong> In <code>"auto"</code> mode the 2.x client opens with a <code>server/discover</code> probe. If the server answers, the connection proceeds in the modern protocol era; if not, the client falls back to the older <code>initialize</code> handshake. This server answers, so the probe <em>is</em> the handshake:</p>
+        <figure>
+<pre><code>{
+  "jsonrpc": "2.0",
+  "id": "server-discover-probe-1",
+  "method": "server/discover",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { "name": "try-http", "version": "1.0.0" },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}</code></pre>
+<pre><code>{
+  "result": {
+    "supportedVersions": [ "2026-07-28" ],
+    "capabilities": {
+      "tools": { "listChanged": true },
+      "resources": { "listChanged": true },
+      "prompts": { "listChanged": true }
+    },
+    "resultType": "complete",
+    "ttlMs": 0,
+    "cacheScope": "private",
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "anthropic-mcp-lab", "version": "1.0.0" }
+    }
+  },
+  "jsonrpc": "2.0",
+  "id": "server-discover-probe-1"
+}</code></pre>
+          <figcaption>Captured request and response for the discovery probe (whitespace compacted). The server advertises all three primitives.</figcaption>
+        </figure>
+        <p>An older-style client (<code>versionNegotiation: { mode: "legacy" }</code>) does the classic handshake instead: <code>initialize</code> with <code>protocolVersion: "2025-11-25"</code>, a result carrying the server's capabilities and <code>serverInfo</code>, then a <code>notifications/initialized</code> notification. That variant is shown under <a href="#transports">Transports</a>. Either way the client ends up knowing the server's name, version and capabilities, which is what <code>client.getServerVersion()</code> prints as <code>server: anthropic-mcp-lab 1.0.0</code>.</p>
+      </div></li>
+      <li><div>
+        <p><strong>List.</strong> <code>client.listTools()</code> sends <code>tools/list</code> with <code>"id": 0</code>. The result lists four tools, each with a name, title, description and a JSON Schema the SDK generated from the tool's Zod schema. One entry from the captured result:</p>
+        <figure>
+<pre><code>{
+  "name": "roll_dice",
+  "title": "Roll dice",
+  "description": "Rolls one or more dice and returns the individual results and their total. …",
+  "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "count": { "default": 1, "description": "How many dice to roll. 1 to 20; defaults to 1.",
+                 "type": "integer", "minimum": 1, "maximum": 20 },
+      "sides": { "default": 6, "description": "How many sides each die has. …",
+                 "anyOf": [ { "type": "number", "const": 4 }, { "type": "number", "const": 6 },
+                            … 8, 10, 12, 20, 100 … ] }
+    }
+  }
+}</code></pre>
+          <figcaption>One element of <code>result.tools</code> from the captured <code>tools/list</code> response. Long strings and the repeated <code>anyOf</code> entries are elided with …</figcaption>
+        </figure>
+      </div></li>
+      <li><div>
+        <p><strong>Call.</strong> <code>client.callTool({ name: "roll_dice", arguments: { count: 3, sides: 20 } })</code>. Note the two levels of naming: the JSON-RPC <em>method</em> is <code>tools/call</code>, and <em>which tool</em> is <code>params.name</code>.</p>
+        <figure>
+<pre><code>{
+  "method": "tools/call",
+  "params": {
+    "name": "roll_dice",
+    "arguments": { "count": 3, "sides": 20 },
+    "_meta": { …protocolVersion, clientInfo, clientCapabilities… }
+  },
+  "jsonrpc": "2.0",
+  "id": 1
+}</code></pre>
+<pre><code>{
+  "result": {
+    "content": [ { "type": "text", "text": "3d20: 3, 10, 8 (total 21)" } ],
+    "resultType": "complete",
+    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "anthropic-mcp-lab", "version": "1.0.0" } }
+  },
+  "jsonrpc": "2.0",
+  "id": 1
+}</code></pre>
+          <figcaption>The captured <code>tools/call</code> request (its <code>_meta</code> is the same as the probe's) and its response. The <code>id</code> matches.</figcaption>
+        </figure>
+      </div></li>
+      <li><div>
+        <p><strong>Inside the server, between those two messages:</strong> Express logs <code>POST /mcp</code>; the envelope tap logs the request frame; the SDK validates <code>{count: 3, sides: 20}</code> against the Zod schema and dispatches to the handler registered for <code>roll_dice</code>; the wrapper in <code>mcp-server.ts</code> calls <code>hooks.onStart</code> (a <code>tool roll_dice running</code> row), runs the tool, calls <code>hooks.onFinish</code> (a <code>tool roll_dice → 3d20: …</code> row with the elapsed time) and returns <code>{ content: [{ type: "text", text }] }</code>; the SDK writes the JSON-RPC response; the tap logs it; and the response's <code>finish</code> event logs <code>200 POST /mcp</code> with the total time.</p>
+      </div></li>
+    </ol>
+
+    <figure class="shot">
+      <img src="img/tool-call.png" width="1032" height="945" alt="Inspector rows for one roll_dice call: POST /mcp in, a group headed tools/call id 1 holding the expanded request frame and result frame, then handler running and handler returned rows, then 200 POST /mcp.">
+      <figcaption>The same <code>roll_dice</code> call in the inspector, with the request and response frames expanded. Six rows for one call: HTTP in, frame in, handler called, handler returned, frame out, HTTP out.</figcaption>
+    </figure>
+
+    <p>That is the whole loop. Everything else in the codebase either supports one of those steps or makes it visible.</p>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="server">
+    <h2>The server: one factory, three registries</h2>
+    <p class="sec-note">server/mcp-server.ts · server/*/types.ts · registry.ts</p>
+
+    <h3>Why the server is a factory</h3>
+    <p>The most important thing in <code>mcp-server.ts</code> is that it does <em>not</em> export a server. The SDK's serving entry points, <code>serveStdio()</code> and <code>createMcpHandler()</code>, take a <strong>factory</strong> and call it more than once: for a discovery probe whose instance may be thrown away, and over HTTP once per request. A module-level <code>new McpServer(...)</code> would compile, serve one client, and then break when two clients shared state or a discarded probe instance closed the live one. So every call builds a fresh server:</p>
+
+    <figure>
+<pre><code>export function createServer(): McpServer {
+  return buildServer({});
+}
+
+export function makeServerFactory(hooks: HandlerHooks): () =&gt; McpServer {
+  return () =&gt; buildServer(hooks);
+}
+
+/** The shared construction both entry points above go through. */
+function buildServer(hooks: HandlerHooks): McpServer {
+  const server = new McpServer({
+    name: SERVER_NAME,
+    version: SERVER_VERSION,
+  });
+
+  for (const tool of TOOLS) registerOneTool(server, tool, hooks);
+  for (const resource of RESOURCES) registerOneResource(server, resource, hooks);
+  for (const prompt of PROMPTS) registerOnePrompt(server, prompt, hooks);
+
+  return server;
+}</code></pre>
+      <figcaption><span class="path">server/mcp-server.ts</span> (doc comments removed)</figcaption>
+    </figure>
+
+    <p>There are two exported shapes because of a type error the file documents. An earlier <code>createServer(hooks = {})</code> was rejected by the compiler: the SDK calls the factory with its <em>own</em> argument, an <code>McpRequestContext</code>, which has nothing in common with <code>HandlerHooks</code>. Had the parameter been typed loosely enough to accept it, every server would have been built with a request context in place of its hooks and the inspector would have gone silent. So the hooks travel by <strong>closure</strong>: <code>stdio.ts</code> passes the zero-argument <code>createServer</code>, and <code>index.ts</code> passes <code>makeServerFactory(observer.hooks("http"))</code>.</p>
+
+    <p>Anything expensive belongs outside the factory, at module scope. The registry uniqueness checks (<code>assertUniqueToolNames()</code> and friends) run once at module load for that reason: a duplicate name cannot change between requests, and a throw inside a per-request factory would turn a startup bug into a stream of 500s instead of a server that refuses to start.</p>
+
+    <h3>Hooks: how the server is observed without knowing it</h3>
+    <p><code>mcp-server.ts</code> never imports the observer. It accepts an optional <code>HandlerHooks</code> object with <code>onStart(kind, name, input)</code> and <code>onFinish(kind, name, { ok, summary, elapsedMs })</code>, and calls them around every handler. Over stdio the hooks object is empty, so nothing is reported. The dependency points one way, which is why <code>npm run stdio</code> works with no inspector at all.</p>
+
+    <h3>The three-level layout</h3>
+    <p>Each primitive lives in its own directory with the same shape:</p>
+<figure>
+<pre><code>server/tools/
+├── types.ts        what a tool IS. Imports nothing but Zod's types.
+├── definitions/    one file per tool. Each imports types.ts.
+└── registry.ts     imports the definitions and lists them.</code></pre>
+  <figcaption>From the header of <span class="path">server/tools/registry.ts</span>; resources and prompts mirror it.</figcaption>
+</figure>
+    <p>This is a dependency order, not tidiness. The sibling chat lab once put its tool interface in the registry, so tool files and the registry imported each other. That cycle worked with one tool and crashed with two (<code>Cannot access 'currentTime' before initialization</code>). Putting the shared types at the bottom of the graph, importing nothing from their users, makes that class of bug impossible.</p>
+
+    <p>Why have a project-specific interface (<code>McpLabTool</code>) at all, when <code>server.registerTool()</code> already takes everything? <code>tools/types.ts</code> gives three reasons: the inspector needs a <strong>list</strong> of what was registered and the SDK offers no way to read it back; the definitions carry <strong>teaching fields</strong> (<code>examplePrompt</code>, <code>exampleWatch</code>) that no client ever sees; and the observer needs <strong>one place to wrap</strong> every handler. A tool file therefore never imports the SDK. When the SDK reshaped its registration API between 1.x and 2.x, that containment meant one file to change.</p>
+
+    <figure>
+<pre><code>export const echo = defineTool({
+  name: "echo",
+  title: "Echo",
+
+  description:
+    "Repeats text back exactly as given. Use it to confirm the " +
+    "connection to this server is working, or to see what a tool call " +
+    "looks like on the wire. It performs no useful work: it cannot " +
+    "look anything up, calculate, or transform the text beyond " +
+    "repeating it.",
+
+  inputSchema: z.object({
+    message: z.string().describe("The text to repeat back."),
+    times: z
+      .number()
+      .int()
+      .min(1)
+      .max(5)
+      .default(1)
+      .describe("How many times to repeat it. 1 to 5; defaults to 1."),
+  }),
+
+  async run({ message, times }) {
+    return Array.from({ length: times }, () =&gt; message).join("\n");
+  },
+
+  examplePrompt: 'Use the echo tool to repeat "hello" three times.',
+
+  exampleWatch:
+    "Four rows for one call: tools/call arriving, the handler running, " +
+    "the handler returning, the response leaving. Every other tool " +
+    "makes the same four.",
+});</code></pre>
+      <figcaption><span class="path">server/tools/definitions/echo.ts</span> (inline comments removed). A whole tool: a name, a description written for the model, a Zod schema, and a <code>run</code> that returns text.</figcaption>
+    </figure>
+
+    <p><code>defineTool</code> does nothing at runtime. It exists so each file keeps its precise input type while the registry stores them all as <code>McpLabTool&lt;never&gt;</code>; the one cast back happens in <code>registerOneTool</code>, after the SDK has validated the arguments against the same schema.</p>
+
+    <h3>Zod in, JSON Schema out</h3>
+    <p>MCP in SDK 2.x takes the Zod object <strong>directly</strong> as <code>inputSchema</code>; the SDK reads its Standard Schema interface both to publish JSON Schema in <code>tools/list</code> and to validate incoming arguments. That is the inverse of the chat lab, which calls <code>z.toJSONSchema()</code> itself for the Anthropic API and has to strip numeric bounds because strict mode rejects them. Here the bounds survive (<code>"minimum": 1, "maximum": 20</code> above) and are enforced before your handler runs.</p>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="tools">
+    <h2>Tools in detail</h2>
+    <p class="sec-note">Four tools, each teaching one thing</p>
+
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>Tool</th><th>Arguments</th><th>What it demonstrates</th></tr></thead>
+        <tbody>
+          <tr><td class="name">echo</td><td><code>message</code>, <code>times</code> 1–5</td><td>The bare round trip. If echo fails, the transport, handshake or registration is broken; if only another tool fails, that tool is.</td></tr>
+          <tr><td class="name">roll_dice</td><td><code>count</code> 1–20, <code>sides</code> ∈ {4,6,8,10,12,20,100}</td><td>That the server really ran. Random results cannot be recalled by a model, and a second call visibly differs.</td></tr>
+          <tr><td class="name">inspect_request</td><td><code>note</code> (optional)</td><td>That a tool call is a protocol message: returns its own JSON-RPC id, method, any <code>_meta</code>, and whether it was cancelled.</td></tr>
+          <tr><td class="name">slow_task</td><td><code>steps</code> 1–10, <code>label</code></td><td>Progress notifications and cooperative cancellation. 400 ms per step.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The wrapper every tool runs inside</h3>
+    <p><code>registerOneTool</code> adapts an <code>McpLabTool</code> to the SDK. It builds a narrowed <code>ToolContext</code> (id, method, <code>_meta</code>, an abort signal and <code>reportProgress</code>), calls the hooks, and turns a thrown error into an <strong>errored result</strong> rather than a protocol error:</p>
+
+    <figure>
+<pre><code>try {
+  const text = await tool.run(args as never, toolCtx);
+
+  hooks.onFinish?.("tool", tool.name, {
+    ok: true,
+    summary: truncate(text, 60),
+    elapsedMs: Date.now() - started,
+  });
+
+  return { content: [{ type: "text", text }] };
+} catch (error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+
+  hooks.onFinish?.("tool", tool.name, {
+    ok: false,
+    summary: truncate(message, 60),
+    elapsedMs: Date.now() - started,
+  });
+
+  return {
+    content: [{ type: "text", text: message }],
+    isError: true,
+  };
+}</code></pre>
+      <figcaption><span class="path">server/mcp-server.ts</span>, inside <code>registerOneTool</code> (comments removed)</figcaption>
+    </figure>
+
+    <p>The reasoning, from the source: a tool that failed is something the <em>model</em> should see and can recover from ("the service timed out, try again"). A protocol error fails the whole request and takes that decision away. Resources make the opposite choice, for reasons covered below.</p>
+
+    <h3>Validation happens before your code</h3>
+    <p>Because the SDK validates against the full Zod schema, out-of-range arguments never reach <code>run</code>. Calling <code>echo</code> with <code>times: 50</code> produced this result, and notice there are <strong>no handler rows</strong> in the inspector for it: the handler never ran.</p>
+    <figure>
+<pre><code>{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Input validation error: Invalid arguments for tool echo: times: Too big: expected number to be &lt;=5"
+      }
+    ],
+    "isError": true
+  },
+  "jsonrpc": "2.0",
+  "id": 3
+}</code></pre>
+      <figcaption>Captured response to <code>tools/call echo {"message":"x","times":50}</code></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/validation-error.png" width="1032" height="469" alt="Inspector group tools/call id 3: the request frame and an expanded result frame with isError true and an input validation error message, followed directly by 200 POST /mcp with no handler rows.">
+      <figcaption>A validation failure in the inspector: request, errored result, HTTP 200. No <code>⤷</code>/<code>⤶</code> handler rows.</figcaption>
+    </figure>
+
+    <h3>Progress: the server speaks before it has an answer</h3>
+    <p><code>slow_task</code> sends several messages per call. Its loop checks for cancellation, sleeps, and reports progress, awaiting each notification so the last one cannot overtake the result:</p>
+    <figure>
+<pre><code>async run({ steps, label }, ctx: ToolContext) {
+  for (let step = 1; step &lt;= steps; step += 1) {
+    if (ctx.signal.aborted) {
+      throw new Error("Cancelled by the client.");
+    }
+
+    await sleep(STEP_MS, ctx.signal);
+
+    await ctx.reportProgress(step, steps, `${label}: step ${step} of ${steps}`);
+  }
+
+  return `Finished ${label} after ${steps} steps (about ${(
+    (steps * STEP_MS) /
+    1000
+  ).toFixed(1)}s).`;
+},</code></pre>
+      <figcaption><span class="path">server/tools/definitions/slow-task.ts</span> (comments removed)</figcaption>
+    </figure>
+
+    <p>Two traps are documented in that file. <strong>Trap 1:</strong> progress only works if the client asked for it. A notification must attach to a <code>progressToken</code>, which exists only if the client put one in the request's <code>_meta</code>. <code>reportProgress</code> in <code>mcp-server.ts</code> looks for the token and silently returns if there is none, so the tool still works and the notifications just go nowhere. The tool deliberately reports unconditionally and lets the protocol decide. In the captured run the client sent <code>"progressToken": 2</code> (because <code>session.ts</code> passed an <code>onprogress</code> callback), and four of these came back:</p>
+    <figure>
+<pre><code>{
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": 2,
+    "progress": 1,
+    "total": 4,
+    "message": "demo: step 1 of 4"
+  }
+}</code></pre>
+      <figcaption>Captured: the first of four progress notifications. No <code>id</code>, so no reply is expected.</figcaption>
+    </figure>
+    <p><strong>Trap 2:</strong> cancellation is cooperative. When a client gives up, the SDK aborts <code>ctx.signal</code>, but nothing in JavaScript can stop a running handler. <code>slow_task</code> checks the signal at every step and its <code>sleep</code> rejects on abort, cleaning up both the timer and the listener.</p>
+
+    <p>Over HTTP, progress also depends on <code>responseMode: "auto"</code> in <code>index.ts</code>. In auto mode the response is a single JSON body unless the handler emits something before its result, in which case it upgrades to an SSE stream. The captured <code>slow_task</code> response had <code>content_type: "text/event-stream"</code>; the <code>roll_dice</code> one had <code>application/json</code>. Setting the mode to <code>"json"</code> would silently drop every notification and make <code>slow_task</code> look broken over HTTP while working over stdio.</p>
+
+    <figure class="shot">
+      <img src="img/progress.png" width="1032" height="965" alt="Inspector rows for slow_task: request and result frames in a group, handler running and returned after 1645 ms, then four notification notifications/progress rows, the first expanded to show progressToken 2, progress 1, total 4, then 200 POST /mcp at 1653 ms.">
+      <figcaption>The <code>slow_task</code> call. The notifications carry no id, so they sit outside the <code>tools/call · id 2</code> group.</figcaption>
+    </figure>
+
+    <div class="note">
+      <span class="note-label">Reading the order of these rows</span>
+      <p>The notification rows appear <em>after</em> the handler's return row even though they went out on the wire during the call (the <code>try-http</code> terminal prints each one live, about 400 ms apart). That is because <code>envelope.ts</code> collects the response body as it is written and parses it into frames on the response's <code>finish</code> event. The rows are complete; their position reflects when the response ended, not when each frame left.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="resources-prompts">
+    <h2>Resources and prompts</h2>
+    <p class="sec-note">Documents at addresses, and templates that return messages</p>
+
+    <h3>Three resources, each adding one idea</h3>
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>URI</th><th>MIME type</th><th>Idea</th></tr></thead>
+        <tbody>
+          <tr><td class="name">lab://server-info</td><td><code>application/json</code></td><td>Generated at read time, not stored. Read it twice and <code>uptimeSeconds</code> moves. Includes <code>"callsAnthropic": false</code>.</td></tr>
+          <tr><td class="name">lab://notes/protocol</td><td><code>text/markdown</code></td><td>Backed by <code>server/data/protocol-notes.md</code>. The client names an <em>address</em>, never a path, so there is no traversal to defend against.</td></tr>
+          <tr><td class="name">lab://dice/{sides}</td><td><code>text/plain</code></td><td>A template: one registration, an unbounded family of documents. The parameter arrives as an unvalidated string.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Templates are listed separately (<code>resources/templates/list</code>), because there is nothing at <code>lab://dice/{sides}</code> to read; the client asks for a concrete URI such as <code>lab://dice/6</code>. <code>registerOneResource</code> branches once: a fixed URI is registered as a string, a templated one as <code>new ResourceTemplate(resource.uri, { list: undefined })</code>, where <code>list: undefined</code> says the server will not enumerate infinitely many dice.</p>
+
+    <figure class="shot">
+      <img src="img/resource-read.png" width="1032" height="755" alt="Inspector group resources/read id 5 with the result frame expanded: contents array holding uri lab://server-info, mimeType application/json and the JSON text, then resource server-info running and returned rows.">
+      <figcaption>Reading <code>lab://server-info</code>. A resource result is a <code>contents</code> array of <code>{ uri, mimeType, text }</code>.</figcaption>
+    </figure>
+
+    <p>The templated handler is where input validation lives, because Zod is not involved. <code>dice-odds.ts</code> narrows the type (a template parameter may be an array), tests the <em>text</em> against an anchored pattern, and only then converts, because <code>Number()</code> happily turns <code>""</code>, <code>" 7 "</code>, <code>"0x10"</code> and <code>"1e9"</code> into numbers:</p>
+    <figure>
+<pre><code>if (Array.isArray(raw)) {
+  return "expected one value for {sides}, not several";
+}
+
+if (!/^[0-9]+$/.test(raw)) {
+  return `"${raw}" is not a whole number`;
+}
+
+const sides = Number(raw);</code></pre>
+      <figcaption><span class="path">server/resources/definitions/dice-odds.ts</span>, from <code>parseSides</code> (comments removed)</figcaption>
+    </figure>
+
+    <p>A failed read is <strong>thrown</strong>, and <code>registerOneResource</code> rethrows it. That is deliberate and opposite to tools: answering an unreadable address with a document containing an error message would report success at the protocol level and leave the client to discover the problem by reading prose. So reading <code>lab://dice/twenty</code> comes back as a JSON-RPC error:</p>
+    <figure>
+<pre><code>{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "error": {
+    "code": -32603,
+    "message": "Cannot read lab://dice/twenty: \"twenty\" is not a whole number."
+  }
+}</code></pre>
+      <figcaption>Captured response to <code>resources/read {"uri":"lab://dice/twenty"}</code>. The HTTP status was still 200.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/resource-error.png" width="1032" height="565" alt="Inspector group resources/read id 4 with an error response row highlighted red and expanded to show code -32603, then a handler running row and a red handler failed row, then 200 POST /mcp.">
+      <figcaption>The same failure in the inspector. The error frame is logged at <code>error</code> level even though HTTP said 200: "a 200 means the exchange completed, not that it succeeded."</figcaption>
+    </figure>
+
+    <h3>Prompts: the server suggesting how to use it</h3>
+    <p>A prompt inverts the usual direction: the <em>server</em> supplies wording, because it knows best how its own tools and resources are used. A prompt has an <code>argsSchema</code> (so a client can render a form) and returns <strong>messages</strong>, not a string. It cannot make anything happen: fetching one runs no tool, reads no resource and calls no model. There is also no <code>system</code> role; prompts carry user and assistant turns only.</p>
+    <ul class="plain">
+      <li><code>try_the_tools</code> takes <code>focus</code> ∈ {everything, tools, resources, progress} and returns one user message, picked from a lookup of complete sentences so each can be reviewed by reading it.</li>
+      <li><code>explain_exchange</code> takes <code>method</code> from a closed list and returns <strong>three</strong> turns: a user question about <code>initialize</code>, an assistant answer the server wrote, and the real question in the same shape. That fabricated middle turn is a few-shot example. The source notes it is the same mechanism as prompt injection, differing only in who is doing it, which is why it is kept short and factual.</li>
+    </ul>
+    <figure>
+<pre><code>build({ method }) {
+  return [
+    {
+      role: "user",
+      text:
+        "Explain the MCP method `initialize` in three short " +
+        "sections: what it is for, what it carries, and what comes " +
+        "back. Start with a one-line summary.",
+    },
+    {
+      role: "assistant",
+      text:
+        "**The handshake that starts every MCP connection.**\n\n" +
+        "*What it is for.* Agreeing terms before anything else " +
+        // … the rest of the worked answer …
+    },
+    {
+      role: "user",
+      text:
+        `Now explain the MCP method \`${method}\` in the same ` +
+        "three sections, in the same style.",
+    },
+  ];
+},</code></pre>
+      <figcaption><span class="path">server/prompts/definitions/explain-exchange.ts</span> (comments removed; the assistant text is abridged where marked)</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/prompt-get.png" width="1032" height="964" alt="Inspector group prompts/get id 8 with the result expanded: description, and a messages array of three items with roles user, assistant, user.">
+      <figcaption><code>prompts/get explain_exchange {"method":"tools/call"}</code>: three messages back, the middle one written by the server.</figcaption>
+    </figure>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="transports">
+    <h2>Transports: stdio and Streamable HTTP</h2>
+    <p class="sec-note">Same protocol, different pipe</p>
+
+    <h3>stdio</h3>
+    <p>With stdio there is no port and no URL. The client <em>launches</em> the server and talks down the pipes it was born with, so one client gets one private process for as long as it keeps it alive. The whole entry point is essentially one call:</p>
+    <figure>
+<pre><code>const handle = serveStdio(createServer, {
+  onerror(error) {
+    console.error(`[${SERVER_NAME}] ${error.message}`);
+  },
+});
+
+console.error(
+  `[${SERVER_NAME} ${SERVER_VERSION}] serving over stdio. ` +
+    "Protocol messages on stdout; diagnostics here on stderr.",
+);</code></pre>
+      <figcaption><span class="path">server/stdio.ts</span> (comments removed). Note <code>createServer</code> without parentheses: the function is handed over and the SDK decides when to call it.</figcaption>
+    </figure>
+    <p>The rule that governs that file: <strong>nothing may be written to stdout except protocol messages</strong>, because stdout <em>is</em> the connection. A stray <code>console.log</code> lands in the middle of the JSON-RPC stream and the client reports malformed JSON. Diagnostics go to stderr. In <code>index.ts</code> stdout is just a terminal, so <code>console.log</code> is correct there; the rule is per entry point.</p>
+    <p>A consequence worth saying out loud: <strong>stdio traffic never appears in the inspector</strong>. The stdio server is a child process of whoever launched it, with no observer attached; the inspector belongs to the separate <code>npm run dev</code> process. The <code>stdio</code> transport filter exists in the UI, but in this build only HTTP traffic reaches it.</p>
+
+    <h3>Streamable HTTP</h3>
+    <p>In SDK 2.x there is no transport object to construct. <code>createMcpHandler(factory, options)</code> returns a web-standard <code>{ fetch, close, notify, bus }</code> handler, and <code>toNodeHandler</code> adapts it to Express:</p>
+    <figure>
+<pre><code>const mcpHandler = createMcpHandler(
+  makeServerFactory(observer.hooks("http")),
+  {
+    onerror(error) {
+      observer.log.error(`MCP handler error: ${error.message}`, {
+        message: error.message,
+        stack: error.stack,
+      }, { transport: "http" });
+    },
+    responseMode: "auto",
+  },
+);
+
+const mcpNodeHandler = toNodeHandler(mcpHandler, { /* onerror … */ });
+
+const validateHost = localhostHostValidation();
+const validateOrigin = localhostOriginValidation();
+
+app.all("/mcp", (req, res) =&gt; {
+  if (!validateHost(req, res)) return;
+  if (!validateOrigin(req, res)) return;
+
+  const startedAt = Date.now();
+  observer.log.mcp(`${req.method} /mcp`, { /* method + 3 headers */ },
+    { direction: "in", transport: "http" });
+
+  observeRequestEnvelope(req, observer);
+  observeResponseEnvelope(req, res, observer);
+
+  res.on("finish", () =&gt; { /* log "200 POST /mcp" with elapsedMs */ });
+
+  void mcpNodeHandler(req, res);
+});
+
+// … only after /mcp:
+app.use(express.json({ limit: "1mb" }));
+app.use(express.static("public"));</code></pre>
+      <figcaption><span class="path">server/index.ts</span> (abridged: comments removed, bodies of the logging calls replaced with <code>/* … */</code>)</figcaption>
+    </figure>
+
+    <p>Four decisions are packed into that block, each explained in the source:</p>
+    <ul class="plain">
+      <li><strong><code>app.all</code>, not <code>app.post</code>.</strong> Streamable HTTP also uses GET (a standalone event stream) and DELETE (ending a session); the handler needs to see them to answer correctly.</li>
+      <li><strong>Mounted before <code>express.json()</code>.</strong> The adapter reads the raw body itself; a parser that drained the stream first would leave it nothing to read and the request would hang. The parser line stays below <code>/mcp</code> to mark the ordering rule.</li>
+      <li><strong>Localhost Host and Origin guards.</strong> A web page you visit can POST to a local port. <code>localhostHostValidation</code> defeats DNS rebinding; <code>localhostOriginValidation</code> rejects non-localhost browser origins while allowing requests with no Origin (every non-browser MCP client). Both are the SDK's, not hand-rolled.</li>
+      <li><strong>Logging hangs off <code>finish</code>.</strong> An SSE response stays open, so awaiting the handler would not tell you when the exchange ended. The listener is registered <em>before</em> the handler runs so a fast response cannot race it.</li>
+    </ul>
+
+    <h3>Eras, handshakes and sessions</h3>
+    <p>The two captured runs show the server serving both protocol eras from the same endpoint.</p>
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th></th><th>Modern (try-http, <code>mode: "auto"</code>)</th><th>Legacy (<code>mode: "legacy"</code>)</th></tr></thead>
+        <tbody>
+          <tr><td class="name">Handshake</td><td><code>server/discover</code> probe → result with <code>supportedVersions</code></td><td><code>initialize</code> → result, then <code>notifications/initialized</code> (HTTP 202)</td></tr>
+          <tr><td class="name">Protocol header</td><td><code>mcp-protocol-version: 2026-07-28</code></td><td><code>mcp-protocol-version: 2025-11-25</code></td></tr>
+          <tr><td class="name">Per-request context</td><td>Every request repeats protocol version, client info and capabilities in <code>params._meta</code></td><td>Requests carry only their own params</td></tr>
+          <tr><td class="name">Standalone GET stream</td><td>Not opened</td><td>Client tried <code>GET /mcp</code>; server answered <code>405</code> with JSON-RPC error <code>-32000 "Method not allowed."</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>No session id header appeared in either capture, and the factory builds a new server per HTTP request, so each POST is handled self-contained. The client's "session" (one handshake, several calls, one close) is a client-side lifetime; <code>client.close()</code> over HTTP disconnects the client and leaves the server running, whereas over stdio it kills the child process. The access log also deliberately records only three headers (<code>content-type</code>, <code>accept</code>, <code>mcp-protocol-version</code>), because logging all of them would put session ids and auth tokens in a browser panel.</p>
+
+    <figure class="shot">
+      <img src="img/legacy-handshake.png" width="1032" height="1440" alt="Inspector rows for a legacy client: POST /mcp, an initialize group with the request (protocolVersion 2025-11-25, clientInfo legacy-demo) and the result (capabilities and serverInfo) expanded, 200 POST, then notifications/initialized and 202, then GET /mcp answered with an error response and 405.">
+      <figcaption>A legacy-mode client against the same server: <code>initialize</code>, <code>notifications/initialized</code> (HTTP 202, no body), and a <code>GET /mcp</code> refused with 405.</figcaption>
+    </figure>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="observer">
+    <h2>The envelope tap and the observer</h2>
+    <p class="sec-note">server/envelope.ts · server/observer.ts · server/logger.ts</p>
+
+    <p>Three layers of logging produce the rows:</p>
+    <ol class="plain">
+      <li><strong>HTTP envelope</strong> (in the <code>/mcp</code> route): <code>POST /mcp</code> on arrival and <code>200 POST /mcp</code> on finish, with elapsed time.</li>
+      <li><strong>JSON-RPC frames</strong> (<code>envelope.ts</code>): one row per frame in each direction, with the method and id.</li>
+      <li><strong>Handlers</strong> (the hooks): <code>⤷ tool roll_dice running</code> and <code>⤶ tool roll_dice → …</code> with the handler's own timing.</li>
+    </ol>
+
+    <h3>A tap, not a parse</h3>
+    <p>The SDK owns the transport and offers no "show me every frame" hook. The frames still pass through the Express route, though, so <code>envelope.ts</code> copies them without consuming anything. The request side attaches a <code>"data"</code> listener (which does not take data away from the adapter) and parses on <code>"end"</code>. The response side replaces <code>res.write</code> and <code>res.end</code> with wrappers that keep a copy and pass every argument through untouched, returning the original's return value so backpressure still works.</p>
+    <figure>
+<pre><code>const buffer =
+  typeof chunk === "string"
+    ? Buffer.from(chunk)
+    : chunk instanceof Uint8Array
+      ? Buffer.from(chunk)
+      : null;
+
+// …
+
+const realWrite = res.write.bind(res);
+const realEnd = res.end.bind(res);
+
+res.write = function (
+  this: Response,
+  ...args: Parameters&lt;Response["write"]&gt;
+): boolean {
+  capture(args[0]);
+  return realWrite(...(args as Parameters&lt;typeof realWrite&gt;));
+} as Response["write"];</code></pre>
+      <figcaption><span class="path">server/envelope.ts</span>, from <code>observeResponseEnvelope</code> (comments removed)</figcaption>
+    </figure>
+    <p>The <code>Uint8Array</code> check is the trap in that file. The adapter pipes a web <code>ReadableStream</code> into <code>res.write</code>, and those chunks are <code>Uint8Array</code>, which <code>Buffer.isBuffer()</code> rejects. An earlier version checked for <code>Buffer</code> and logged a confident "0 bytes" while kilobytes of JSON-RPC went past. A response body may be plain JSON or an SSE stream (<code>event: message</code> / <code>data: {...}</code>), so <code>framesIn()</code> handles a JSON object, a JSON array (a batch) or <code>data:</code> lines. Capture stops at 256 KB per body, and the row says it was truncated.</p>
+    <p>Frames containing <code>error</code> are logged at <code>error</code> level even when HTTP says 200, which is how the in-band failures above become red rows. A frame with a <code>method</code> and no <code>id</code> is labelled <code>notification …</code>, because whether a reply is coming is worth seeing.</p>
+
+    <h3>The observer</h3>
+    <p>One <code>Observer</code> is created in <code>index.ts</code>. It owns the logger, a bounded replay buffer of the last 100 events (so a tab opened late still sees the session), and a <code>Set</code> of subscribers so two tabs both work. Its <code>hooks()</code> method is the join between the two halves of the design:</p>
+    <figure>
+<pre><code>hooks(transport: "http" | "stdio"): HandlerHooks {
+  return {
+    onStart: (kind, name, input) =&gt; {
+      this.log.handler(`${kind} ${name} running`, { input }, {
+        direction: "call",
+        transport,
+        because: `a ${METHOD_FOR_KIND[kind]} asked for it`,
+      });
+    },
+
+    onFinish: (kind, name, outcome) =&gt; {
+      if (!outcome.ok) {
+        this.log.error(
+          `${kind} ${name} failed: ${truncate(outcome.summary, 44)}`,
+          outcome,
+          { direction: "back", transport, elapsedMs: outcome.elapsedMs },
+        );
+        return;
+      }
+
+      this.log.handler(
+        `${kind} ${name} → ${truncate(outcome.summary, 44)}`,
+        outcome,
+        { direction: "back", transport, elapsedMs: outcome.elapsedMs },
+      );
+    },
+  };
+}</code></pre>
+      <figcaption><span class="path">server/observer.ts</span></figcaption>
+    </figure>
+    <p>The transport is passed in by the caller because the handler must not be able to tell; <code>inspect_request</code>'s header explains that a tool which can distinguish transports could behave differently under them. <code>METHOD_FOR_KIND</code> maps <code>tool</code>, <code>resource</code> and <code>prompt</code> to <code>tools/call</code>, <code>resources/read</code> and <code>prompts/get</code>, typed so a fourth primitive would not compile until it was added. In <code>publish()</code>, each subscriber is called inside its own try/catch, so one dead socket cannot stop the others or throw back into a running tool call.</p>
+    <p><code>logger.ts</code> is a small indirection: <code>makeLogger(sink)</code> returns <code>info</code>, <code>mcp</code>, <code>handler</code>, <code>warn</code> and <code>error</code> methods that all funnel through one <code>emit</code>, so the code that notices something never learns who is watching.</p>
+
+    <h3>One event on the wire to the browser</h3>
+    <p>Each row is an <code>InspectorEvent</code> from <code>shared/types.ts</code>, sent as <code>data: {json}\n\n</code> over <code>GET /api/stream</code>. This is the captured event behind the <code>→ tools/call</code> row:</p>
+    <figure>
+<pre><code>{
+  "level": "mcp",
+  "label": "→ tools/call",
+  "direction": "in",
+  "transport": "http",
+  "method": "tools/call",
+  "id": 1,
+  "because": "the JSON-RPC envelope on the wire",
+  "detail": {
+    "frame": { "method": "tools/call", "params": { "name": "roll_dice", … }, "jsonrpc": "2.0", "id": 1 }
+  },
+  "at": 1795100428860
+}</code></pre>
+      <figcaption>Captured from <span class="path">/api/stream</span>; the frame is abbreviated with …</figcaption>
+    </figure>
+    <p>The contract keeps two dimensions separate. <strong>Level</strong> says what kind of thing happened (<code>info</code>, <code>mcp</code>, <code>handler</code>, <code>warn</code>, <code>error</code>); <strong>direction</strong> says who sent it to whom (<code>in</code>, <code>out</code>, <code>call</code>, <code>back</code>, <code>none</code>). Directions are relative to the process doing the logging, so "in" here is a request arriving, the mirror image of the chat lab, where "out" is a request leaving for Anthropic. Ids are kept as <code>string | number</code> and never normalised, because <code>1</code> and <code>"1"</code> are different ids. The stream itself is a three-variant discriminated union: <code>event</code>, <code>surface</code> and <code>error</code>.</p>
+    <p>On connect, <code>/api/stream</code> sends the surface snapshot first, then the replay backlog, then subscribes for live events, and unsubscribes on <code>req.on("close")</code>. SSE rather than WebSocket because only the server ever speaks.</p>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="ui">
+    <h2>The browser inspector</h2>
+    <p class="sec-note">public/ · vanilla TypeScript, no framework</p>
+
+    <p>The inspector is a static page plus five small modules, compiled in place from <code>public/*.ts</code> to <code>public/*.js</code>. The import graph runs one way (<code>app.ts → log.ts, surface.ts, state.ts</code>; <code>log.ts → json-tree.ts, state.ts</code>; <code>surface.ts → json-tree.ts</code>) and nothing imports <code>app.ts</code>. The client <code>tsconfig</code> sets <code>"types": []</code>, so browser code cannot reference Node globals or import from <code>server/</code>; everything it knows arrives as JSON.</p>
+
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>Module</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td class="name">app.ts</td><td>Finds elements (throwing if one is missing), builds filter checkboxes from <code>LEVELS</code> and <code>TRANSPORTS</code>, opens <code>new EventSource("/api/stream")</code> and routes each parsed message with a <code>switch</code> on <code>type</code>. EventSource is used for its free reconnect-with-backoff; the error handler only updates the indicator and never calls <code>close()</code>.</td></tr>
+          <tr><td class="name">log.ts</td><td><code>appendEvent</code> turns one event into one row. Rows are created once and never rebuilt; filtering toggles a <code>hidden</code> class so expanded details keep their open state. Follow-scroll turns off when you scroll up (with 32 px slop) and back on at the bottom.</td></tr>
+          <tr><td class="name">surface.ts</td><td>Draws the right panel from the snapshot, grouped as tools, resources, prompts, with a folded JSON tree for each input schema. Replaces its contents rather than diffing.</td></tr>
+          <tr><td class="name">json-tree.ts</td><td>Copied unchanged from the chat lab. Renders values as nested <code>&lt;details&gt;</code> elements (free keyboard and screen-reader support), opens two levels, truncates long strings, and offers Expand all / Collapse all / Copy JSON.</td></tr>
+          <tr><td class="name">state.ts</td><td>The few values shared across modules (<code>eventCount</code>, <code>hiddenLevels</code>, <code>hiddenTransports</code>, <code>follow</code>) on one object, because ES module exports cannot be reassigned by importers.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>textContent, never innerHTML</h3>
+    <p>Every string in an event may have come from a remote client: a tool name, an error message quoting arguments, a URI it invented. So nothing in <code>public/</code> assigns <code>innerHTML</code>. Rows are built with <code>createElement</code> and filled with <code>textContent</code>, which cannot execute anything. <code>surface.ts</code> keeps the rule even though its strings come from this repository, because "an inspector where one panel escapes its input and another does not is one refactor away from the unsafe one being copied."</p>
+
+    <h3>Grouping by JSON-RPC id</h3>
+    <p>Rows that carry an <code>id</code> are placed inside a group headed <code>method · id N</code>, keyed by type and value (<code>number:1</code> and <code>string:1</code> stay distinct):</p>
+    <figure>
+<pre><code>function containerFor(event: InspectorEvent): HTMLElement {
+  if (!panel) throw new Error("log not initialised");
+  if (event.id === undefined) return panel;
+
+  const key = `${typeof event.id}:${String(event.id)}`;
+
+  const existing = panel.querySelector&lt;HTMLElement&gt;(
+    `[data-group="${CSS.escape(key)}"] .log-group-rows`,
+  );
+  if (existing) return existing;
+  // … otherwise build a new group with a header and append it …
+}</code></pre>
+      <figcaption><span class="path">public/log.ts</span> (abridged)</figcaption>
+    </figure>
+    <p>In practice the frame rows are the ones with ids. The HTTP rows and the handler rows are logged without one, and notifications have none by definition, so those sit in the flat stream around the group, as the screenshots show. Two more things follow from keying on the id alone: ids restart per client connection, so a second client's <code>id 1</code> lands in the first client's existing <code>id 1</code> group, and Clear (which empties the panel in the browser) is the way to start a fresh, readable picture. Clear only affects the browser; reloading the page replays the server's last 100 events.</p>
+
+    <h3>The surface panel</h3>
+    <p>The surface is built once at startup by <code>buildSurface()</code> in <code>index.ts</code>, from the same registries the server registers from, and served both in the stream and at <code>GET /api/surface</code>. Tool and prompt schemas are converted with <code>z.toJSONSchema()</code>; without that explicit step the panel would serialise Zod's internals (<code>{"_zod":{"def":…}}</code>) and still compile, because the field is typed <code>unknown</code>.</p>
+    <figure class="shot narrow">
+      <img src="img/surface-schema.png" width="335" height="378" alt="The roll_dice entry in the surface panel with its input schema expanded: $schema, type object, properties count and sides, required count and sides, additionalProperties false.">
+      <figcaption>The <code>roll_dice</code> entry with its input schema unfolded.</figcaption>
+    </figure>
+    <div class="note caution">
+      <span class="note-label">Observed: the panel and tools/list differ slightly</span>
+      <p>The source says the panel shows "what a client would be told." Comparing the captured traffic, the shapes match except for two fields: the panel's schema for <code>roll_dice</code> includes <code>"required": ["count", "sides"]</code> and <code>"additionalProperties": false</code>, while the schema the SDK sent in <code>tools/list</code> had neither (and <code>echo</code>'s had <code>"required": ["message"]</code> only). The likely cause is that <code>z.toJSONSchema()</code> describes a schema's <em>output</em> by default, where defaulted fields are always present, while the SDK publishes the <em>input</em> shape. Worth knowing if you use the panel to explain exactly what is on the wire. The expanded <code>tools/list</code> result row in the log is the authoritative view.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="scripts">
+    <h2>The scripts</h2>
+    <p class="sec-note">scripts/session.ts · try-http.ts · try-stdio.ts</p>
+
+    <p>The two <code>try-</code> scripts exist to prove one claim: <em>the transport is not the protocol</em>. They do it by sharing code. <code>session.ts</code> exports <code>runSession(client, label)</code>, which lists and calls tools (including <code>slow_task</code> with a progress handler), lists resources and templates, reads <code>lab://server-info</code> and <code>lab://dice/6</code>, lists prompts and fetches <code>explain_exchange</code>. It takes the transport name only to label its output; nothing branches on it. Two hand-written walkthroughs could differ for script reasons; one function called with two clients cannot.</p>
+
+    <div class="pair">
+      <figure>
+<pre><code>const transport = new StdioClientTransport({
+  command: process.execPath,
+  args: [join(ROOT, "node_modules", "tsx", "dist", "cli.mjs"),
+         join(ROOT, "server", "stdio.ts")],
+  stderr: "inherit",
+});</code></pre>
+        <figcaption><span class="path">scripts/try-stdio.ts</span>: a <strong>command</strong>. The client starts the server, owns the process and kills it on close.</figcaption>
+      </figure>
+      <figure>
+<pre><code>const transport = new StreamableHTTPClientTransport(new URL(ENDPOINT));</code></pre>
+        <figcaption><span class="path">scripts/try-http.ts</span>: a <strong>URL</strong>. The server must already be running (<code>npm run dev</code>), and outlives the client.</figcaption>
+      </figure>
+    </div>
+
+    <p>Both construct the client the same way, with <code>versionNegotiation: { mode: "auto" }</code>, and everything after <code>client.connect()</code> is shared. The progress handler is the interesting line in <code>session.ts</code>, because it changes what goes on the wire, not just what happens locally:</p>
+    <figure>
+<pre><code>const slow = await client.callTool(
+  { name: "slow_task", arguments: { steps: 4, label: "demo" } },
+  {
+    onprogress(progress) {
+      const { progress: done, total, message } = progress;
+      console.log(`  → progress ${done}/${total ?? "?"}  ${message ?? ""}`);
+    },
+  },
+);</code></pre>
+      <figcaption><span class="path">scripts/session.ts</span> (comments removed). Passing <code>onprogress</code> is what makes the SDK add <code>progressToken</code> to the request's <code>_meta</code>.</figcaption>
+    </figure>
+
+    <p>Running both produced the same output apart from the heading, the dice and the server's stderr banner (which appears in the stdio run because <code>stderr: "inherit"</code> passes the child's diagnostics through):</p>
+    <figure>
+<pre><code>────────────────────────────────────────────────────────────
+Connected over stdio
+────────────────────────────────────────────────────────────
+server: anthropic-mcp-lab 1.0.0
+
+────────────────────────────────────────────────────────────
+tools/list
+────────────────────────────────────────────────────────────
+[anthropic-mcp-lab 1.0.0] serving over stdio. Protocol messages on stdout; diagnostics here on stderr.
+  echo               Echo
+  roll_dice          Roll dice
+  inspect_request    Inspect this request
+  slow_task          Slow task
+
+────────────────────────────────────────────────────────────
+tools/call — roll_dice
+────────────────────────────────────────────────────────────
+  3d20: 16, 1, 15 (total 32)
+
+────────────────────────────────────────────────────────────
+tools/call — slow_task, with a progress handler
+────────────────────────────────────────────────────────────
+  …
+  → progress 1/4  demo: step 1 of 4
+  → progress 2/4  demo: step 2 of 4
+  → progress 3/4  demo: step 3 of 4
+  → progress 4/4  demo: step 4 of 4
+  Finished demo after 4 steps (about 1.6s).</code></pre>
+      <figcaption>Captured from <span class="path">npm run try-stdio</span> (first half). The <span class="path">try-http</span> run printed <code>Connected over http</code>, <code>3d20: 3, 10, 8 (total 21)</code> and otherwise the same lines, ending with "Disconnected. The server is still running."</figcaption>
+    </figure>
+
+    <p>The HTTP script also catches a connection failure and says what to do (<code>npm run dev</code>), because the raw <code>ECONNREFUSED</code> names neither the project nor the fix. That is the failure stdio cannot have: a stdio client starts its own server. The other scripts are housekeeping: <code>check-env</code> reports the port, points out an <code>ANTHROPIC_API_KEY</code> that has wandered into this project's <code>.env</code>, and fails on <code>PORT=3000</code>, which would collide with the chat lab; <code>audit-comments</code> enforces that every <code>.ts</code> file opens with an explanatory header; <code>copy-data</code> copies <code>server/data</code> into <code>dist/</code> on build.</p>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="chatlab">
+    <h2>Pairing with the chat lab</h2>
+    <p class="sec-note">Two boundaries on screen at once</p>
+
+    <p>The sibling <code>anthropic-chat-lab</code> (port 3000) is a chat app that talks to the Anthropic API. It can also act as an MCP client: in its <strong>Settings → Tools</strong>, under <em>Connect an MCP server</em>, connect to <code>http://localhost:3100/mcp</code> (or switch to stdio with the command <code>npx tsx ../anthropic-mcp-lab/server/stdio.ts</code>). The four tools here then appear in its Tools tab badged <code>mcp</code>.</p>
+    <p>On the chat lab side, <code>server/mcp/client.ts</code> adapts each remote tool into the chat lab's own tool shape and puts it in the same list as its local tools. The remote JSON Schema is carried verbatim (no JSON-Schema-to-Zod conversion), and <code>run</code> simply forwards to <code>callTool</code>:</p>
+    <figure>
+<pre><code>executedBy: "mcp",
+
+async run(input: unknown): Promise&lt;string&gt; {
+  if (!client) {
+    throw new Error(
+      "The MCP server is no longer connected. Reconnect it in " +
+        "Settings, or untick this tool.",
+    );
+  }
+
+  const result = await client.callTool({
+    name: tool.name,
+    arguments: (input ?? {}) as Record&lt;string, unknown&gt;,
+  });
+  // … flatten text blocks; rethrow when result.isError …</code></pre>
+      <figcaption><span class="path">anthropic-chat-lab/server/mcp/client.ts</span> (abridged)</figcaption>
+    </figure>
+
+    <p>Ask the chat lab to roll some dice with both logs open and the same request shows up from two sides:</p>
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>In the chat lab</th><th>In this inspector</th></tr></thead>
+        <tbody>
+          <tr><td>A request to Anthropic carrying the tool definitions</td><td>nothing — this server is not involved yet</td></tr>
+          <tr><td><code>stop_reason: "tool_use"</code> asking for <code>roll_dice</code></td><td>nothing — the model has only asked</td></tr>
+          <tr><td>A tool row tagged <code>mcp</code></td><td><code>POST /mcp</code> arriving, the handler running, the response leaving</td></tr>
+          <tr><td>A second request carrying the <code>tool_result</code></td><td>nothing — this server's part is over</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <span class="note-label">The point of pairing them</span>
+      <p>Claude is never told where a tool runs. It receives one <code>tools</code> array and answers with one <code>tool_use</code> block; local tools, Anthropic's server tools and these MCP tools look the same to it. Which machine executed the function is the chat lab's concern, and only the chat lab holds an API key.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="decisions">
+    <h2>Design decisions at a glance</h2>
+    <p class="sec-note">The "why" behind the shape</p>
+
+    <div class="t-scroll">
+      <table>
+        <thead><tr><th>Decision</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td class="name">No API key, ever</td><td>An MCP server does not talk to a model. Its absence is the lesson; anything needing a key belongs in the chat lab.</td></tr>
+          <tr><td class="name">Server as a factory</td><td>The SDK calls it per probe and per HTTP request. A shared instance breaks under version negotiation and multiple clients.</td></tr>
+          <tr><td class="name">Hooks by closure</td><td>The SDK passes its own <code>McpRequestContext</code> to the factory; a factory that wants a different parameter would silently receive the wrong thing.</td></tr>
+          <tr><td class="name">Own registries per primitive</td><td>The SDK cannot list what was registered; teaching fields need a home; the observer needs one wrapping point.</td></tr>
+          <tr><td class="name">types → definitions → registry</td><td>A dependency order that rules out the import cycle the chat lab hit.</td></tr>
+          <tr><td class="name">Tool errors as <code>isError</code> results; resource errors thrown</td><td>A model can recover from a failed tool; a failed read should fail at the protocol level, not succeed with an error document.</td></tr>
+          <tr><td class="name"><code>/mcp</code> before <code>express.json()</code></td><td>The adapter reads the raw body; a parser would drain it.</td></tr>
+          <tr><td class="name"><code>responseMode: "auto"</code></td><td>Lets a response upgrade to SSE so progress notifications reach HTTP clients.</td></tr>
+          <tr><td class="name">Localhost Host/Origin guards</td><td>Any web page can POST to a local port; the guards stop it driving this server.</td></tr>
+          <tr><td class="name">Tap the stream, do not parse it</td><td>Observing must not change behaviour. Listeners and pass-through wrappers leave the adapter's input intact.</td></tr>
+          <tr><td class="name">Never write to stdout in <code>stdio.ts</code></td><td>stdout is the protocol connection there.</td></tr>
+          <tr><td class="name">SSE to the browser</td><td>Only the server pushes; EventSource reconnects on its own.</td></tr>
+          <tr><td class="name"><code>textContent</code> only</td><td>Everything crossing the MCP boundary is untrusted.</td></tr>
+          <tr><td class="name">No frontend framework</td><td>The page is the teaching surface; nothing should stand between the reader and the JSON.</td></tr>
+          <tr><td class="name">Comment headers enforced</td><td>People read this code to learn from it; the explanation is part of the deliverable.</td></tr>
+          <tr><td class="name">Sampling and elicitation out of scope</td><td>They need client-side callback support that would complicate the chat lab substantially.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =============================================================== -->
+  <section id="glossary">
+    <h2>Key terms</h2>
+    <p class="sec-note">Short definitions, as used in this project</p>
+
+    <dl class="glossary">
+      <div><dt>MCP</dt><dd>Model Context Protocol: a JSON-RPC-based standard for applications to discover and use tools, resources and prompts offered by servers.</dd></div>
+      <div><dt>MCP server</dt><dd>The process offering capabilities. Here, <code>anthropic-mcp-lab</code>. It never calls a model.</dd></div>
+      <div><dt>MCP client</dt><dd>The side that connects and calls: <code>try-http</code>, <code>try-stdio</code>, the chat lab, Claude Desktop.</dd></div>
+      <div><dt>Inspector</dt><dd>This project's browser page at <code>localhost:3100</code>. It watches HTTP traffic; it is not an MCP client.</dd></div>
+      <div><dt>Tool</dt><dd>A function the model can ask to have run. <code>tools/list</code>, <code>tools/call</code>.</dd></div>
+      <div><dt>Resource</dt><dd>A read-only document at a URI, usually chosen by the client or a person. <code>resources/read</code>.</dd></div>
+      <div><dt>Resource template</dt><dd>A URI pattern such as <code>lab://dice/{sides}</code>; the client reads concrete instances.</dd></div>
+      <div><dt>Prompt</dt><dd>A server-supplied template with arguments that returns user/assistant messages. <code>prompts/get</code>.</dd></div>
+      <div><dt>JSON-RPC 2.0</dt><dd>The message format: requests with <code>method</code> and <code>id</code>, responses echoing the <code>id</code> with <code>result</code> or <code>error</code>.</dd></div>
+      <div><dt>Notification</dt><dd>A JSON-RPC message with no <code>id</code> and no reply, e.g. <code>notifications/progress</code>.</dd></div>
+      <div><dt>Envelope / frame</dt><dd>One complete JSON-RPC message as it appears on the wire.</dd></div>
+      <div><dt>Transport</dt><dd>The pipe carrying the messages: stdio or Streamable HTTP.</dd></div>
+      <div><dt>stdio</dt><dd>The client spawns the server and talks over its stdin/stdout. One client per process.</dd></div>
+      <div><dt>Streamable HTTP</dt><dd>Clients POST to an endpoint; each response is JSON or, when the server needs to send more than one message, an SSE stream.</dd></div>
+      <div><dt>SSE</dt><dd>Server-Sent Events: a one-way stream of <code>data:</code> lines over HTTP. Used by MCP responses and by the inspector feed.</dd></div>
+      <div><dt>Handshake</dt><dd>The opening exchange that settles protocol version and capabilities: <code>server/discover</code> (modern) or <code>initialize</code> + <code>notifications/initialized</code> (2025-era).</dd></div>
+      <div><dt>Capabilities</dt><dd>What each side declares it supports; this server declares tools, resources and prompts.</dd></div>
+      <div><dt>Progress token</dt><dd>A value the client puts in <code>_meta</code> to ask for progress; notifications refer back to it.</dd></div>
+      <div><dt><code>_meta</code></dt><dd>Protocol-level metadata alongside a request's params or a result.</dd></div>
+      <div><dt><code>isError</code></dt><dd>A flag on a tool result meaning "the tool failed", delivered as a normal result the model can read.</dd></div>
+      <div><dt>Factory</dt><dd>A function the SDK calls to get a fresh <code>McpServer</code>; <code>createServer</code> / <code>makeServerFactory</code>.</dd></div>
+      <div><dt>Hooks</dt><dd><code>onStart</code>/<code>onFinish</code> callbacks the server calls around handlers, supplied by the observer.</dd></div>
+      <div><dt>Observer</dt><dd>The object that turns hooks and taps into inspector events, keeps the replay buffer and broadcasts.</dd></div>
+      <div><dt>Surface</dt><dd>The snapshot of everything the server exposes, shown in the right-hand panel.</dd></div>
+    </dl>
+  </section>
+
+  <footer>
+    <span>anthropic-mcp-lab v1.0.0</span>
+    <span>Messages and screenshots captured from the running app</span>
+    <span><a href="../index.html">&larr; Back to overview</a></span>
+  </footer>
+
+</div>
+</body>
+</html>

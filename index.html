@@ -431,6 +431,7 @@
     <p>A Model Context Protocol server with a live inspector beside it. The inspector shows every MCP message in both directions — the actual envelope, not a summary — along with which transport carried it and how long the handler took.</p>
     <p>It is the companion to the <a href="https://cjsharp1.github.io/anthropic-chat-lab/">Anthropic Chat Lab</a>, and the two are built to run at the same time. The chat lab shows you the <strong>Anthropic API</strong> boundary. This shows you the <strong>MCP</strong> boundary — a second, independent protocol with its own handshake, its own envelope and its own idea of what a tool is.</p>
     <p>Run both and the full picture is on screen at once: Claude asks the chat lab for a tool, the chat lab asks this server, this server answers, and the answer travels back. Two logs, two protocols, one request.</p>
+    <p>For a section-by-section walkthrough of the server, the transports, the wire format and the inspector, with real messages captured from the running app, see <a href="docs/how-it-works.html">How it works</a>.</p>
 
     <div class="note">
       <span class="note-label">The distinction the lab exists to make</span>
