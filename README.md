@@ -162,7 +162,7 @@ the clearest demonstration of the difference.
 | `npm run build` | Compile both halves into `dist/` |
 | `npm run audit-comments` | Verify every file has a header |
 | `npm run check-env` | Inspect `.env` — the port, and a key that should not be there |
-| `npm run dev` | Start the inspector on port 3100, restart on save |
+| `npm run dev` | Compile the browser half, then start the inspector on port 3100, restart on save |
 | `npm run stdio` | Serve over stdio, for Claude Desktop and the MCP Inspector |
 | `npm run try-stdio` | Connect as a client over stdio: list and call a tool |
 | `npm run try-http` | The same session over HTTP, to compare |
@@ -186,7 +186,8 @@ chat lab uses:
 
 - `server/` — Node. The MCP server and the Express app.
 - `public/` — the browser. Compiles **in place** (`public/app.ts` →
-  `public/app.js`), which is why `public/*.js` is git-ignored.
+  `public/app.js`), which is why `public/*.js` is git-ignored. A fresh
+  clone has none, so `npm run dev` compiles them before starting.
 - `shared/types.ts` — the wire contract, imported by both so they cannot
   disagree about what crosses the connection.
 

@@ -43,7 +43,7 @@ the same edit. A stale explanation is worse here than no explanation.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Inspector + MCP endpoint on 3100, restart on save |
+| `npm run dev` | Compile the browser half, then inspector + MCP endpoint on 3100, restart on save |
 | `npm run stdio` | Serve over stdio instead (no inspector) |
 | `npm run typecheck` | **Both** halves — server and client |
 | `npm run build` | Compile both halves into `dist/` |
@@ -59,7 +59,8 @@ Two halves with a hard boundary between them:
 
 - `server/` — the MCP server, Express, the observer.
 - `public/` — the inspector. Compiles **in place** (`public/app.ts` →
-  `public/app.js`), which is why `public/*.js` is git-ignored.
+  `public/app.js`), which is why `public/*.js` is git-ignored. A fresh
+  clone has none, so `npm run dev` compiles them before starting.
 - `shared/types.ts` — the wire contract for the inspector's event
   stream, imported by both so they cannot disagree.
 
